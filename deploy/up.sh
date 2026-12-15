@@ -12,7 +12,7 @@ if ! aws sts get-caller-identity --region us-east-1 >/dev/null 2>&1; then
 fi
 
 : "${REPO_URL:?Set REPO_URL=https://github.com/<user>/distributed-shop-lab6.git}"
-: "${DB_PASS:?Set DB_PASS='StrongPassword123!'}"
+: "${DB_PASS:?Set DB_PASS='<your-password>'}"
 
 REGION="us-east-1"
 PREFIX="lab6-shop"
