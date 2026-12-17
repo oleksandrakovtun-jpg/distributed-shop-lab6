@@ -1,21 +1,21 @@
+"""Сценарій 1.3: користувач u1 двічі натискає «Купити» майже одночасно."""
 import sys
 from concurrent.futures import ThreadPoolExecutor
+
 import requests
 
-SHOP_URL = sys.argv[1].rstrip("/")
+SHOP = sys.argv[1].rstrip("/")
 
 
-def buy_u1(_):
-    r = requests.post(
-        f"{SHOP_URL}/orders",
+def click(_):
+    reply = requests.post(
+        f"{SHOP}/orders",
         json={"user": "u1", "product": "p1", "qty": 1},
         timeout=20,
     )
-    return r.status_code, r.json()
+    return reply.status_code, reply.json()
 
 
-with ThreadPoolExecutor(max_workers=2) as ex:
-    results = list(ex.map(buy_u1, range(2)))
-
-for code, body in results:
-    print((code, body))
+with ThreadPoolExecutor(max_workers=2) as pool:
+    for outcome in pool.map(click, range(2)):
+        print(outcome)

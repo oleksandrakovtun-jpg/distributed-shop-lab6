@@ -161,9 +161,7 @@ DB_NAME=shop
 WAREHOUSE_URL=http://${WH_PRIV_IP}:8081
 BANK_URL=http://${BANK_PRIV_IP}:8082
 S3_BUCKET=${BUCKET_NAME}
-AWS_REGION=${REGION}
-USE_2PC=0
-DECISION_DELAY=0" "/tmp/ud_shop.sh"
+AWS_REGION=${REGION}" "/tmp/ud_shop.sh"
 
 SHOP_ID="$(aws ec2 run-instances --region "$REGION" --image-id "$AMI_ID" --instance-type t3.micro \
   --key-name "$KEY_NAME" --security-group-ids "$SG_SHOP" \

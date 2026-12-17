@@ -1,33 +1,37 @@
+"""Сценарій 1.2: 20 покупців (u1–u20) одночасно купують 10 одиниць товару p1."""
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+
 import requests
 
-SHOP_URL = sys.argv[1].rstrip("/")
+SHOP = sys.argv[1].rstrip("/")
+BUYERS = 20
 
 
-def buy(user_num):
-    t0 = time.perf_counter()
+def purchase(n):
+    started = time.perf_counter()
     try:
-        r = requests.post(
-            f"{SHOP_URL}/orders",
-            json={"user": f"u{user_num}", "product": "p1", "qty": 1},
+        reply = requests.post(
+            f"{SHOP}/orders",
+            json={"user": f"u{n}", "product": "p1", "qty": 1},
             timeout=20,
         )
-        return r.status_code, time.perf_counter() - t0, r.text
-    except Exception as e:
-        return 0, time.perf_counter() - t0, str(e)
+        status = reply.status_code
+    except requests.RequestException:
+        status = 0
+    return status, time.perf_counter() - started
 
 
-requests.post(f"{SHOP_URL}/admin/reset", timeout=10).raise_for_status()
-with ThreadPoolExecutor(max_workers=20) as ex:
-    results = list(ex.map(buy, range(1, 21)))
+requests.post(f"{SHOP}/admin/reset", timeout=10).raise_for_status()
 
-codes = {}
-times = []
-for code, dt, _ in results:
-    codes[code] = codes.get(code, 0) + 1
-    times.append(dt)
+with ThreadPoolExecutor(max_workers=BUYERS) as pool:
+    outcomes = list(pool.map(purchase, range(1, BUYERS + 1)))
 
-print("Коди відповідей:", codes)
-print(f"Середній час одного замовлення: {sum(times)/len(times):.3f} c")
+by_status = {}
+for status, _ in outcomes:
+    by_status[status] = by_status.get(status, 0) + 1
+average = sum(spent for _, spent in outcomes) / len(outcomes)
+
+print("Статуси відповідей:", by_status)
+print(f"Середній час замовлення: {average:.3f} c")

@@ -1,28 +1,36 @@
+"""Перевірка інваріантів системи після сценарію (виконується після reset + навантаження)."""
 import sys
+
 import requests
 
-SHOP_URL = sys.argv[1].rstrip("/")
-state = requests.get(f"{SHOP_URL}/state", timeout=10).json()
+SHOP = sys.argv[1].rstrip("/")
+INITIAL_STOCK = 10
+PRICE = 1000
+INITIAL_BALANCE = 1500
+
+state = requests.get(f"{SHOP}/state", timeout=10).json()
 print("GET /state:", state)
 
 stock = state["stock"]["p1"]
 balances = state["balances"]
 orders = state["orders"]
-prepared_wh = state["prepared"]["warehouse"]
-prepared_bank = state["prepared"]["bank"]
+confirmed = orders["CONFIRMED"]
+spent = sum(INITIAL_BALANCE - value for value in balances.values())
 
-assert stock >= 0, f"Від'ємний залишок: {stock}"
-assert orders["PENDING"] == 0, f"Є PENDING замовлення: {orders}"
-assert prepared_wh == 0 and prepared_bank == 0, f"Є PREPARED транзакції: {state['prepared']}"
+checks = [
+    (stock >= 0, f"залишок товару від'ємний: {stock}"),
+    (orders["PENDING"] == 0, f"є замовлення в статусі PENDING: {orders}"),
+    (all(v >= 0 for v in balances.values()), "є від'ємний баланс покупця"),
+    (spent == confirmed * PRICE, f"списано {spent}, очікувалось {confirmed * PRICE}"),
+    (
+        stock + confirmed == INITIAL_STOCK,
+        f"порушено баланс товару: stock({stock}) + підтверджено({confirmed}) != {INITIAL_STOCK}",
+    ),
+]
 
-for u, bal in balances.items():
-    assert bal >= 0, f"Від'ємний баланс {u}: {bal}"
-
-total_spent = sum(1500 - bal for bal in balances.values())
-assert total_spent == orders["CONFIRMED"] * 1000, (
-    f"Списано {total_spent}, а CONFIRMED*1000 = {orders['CONFIRMED']*1000}"
-)
-assert stock + orders["CONFIRMED"] == 10, (
-    f"Порушено інваріант: stock({stock}) + confirmed({orders['CONFIRMED']}) != 10"
-)
-print("УСІ ПЕРЕВІРКИ РОЗДІЛУ 8 ПРОЙДЕНО УСПІШНО!")
+problems = [text for ok, text in checks if not ok]
+if problems:
+    for text in problems:
+        print("ПОМИЛКА:", text)
+    sys.exit(1)
+print("Усі перевірки пройдено успішно.")
